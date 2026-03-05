@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STLAF-Corporate Drafting Tool</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #123765; --gold: #ccaa49; --light-blue: #5f98b6;
+            --dark-bg: #1a2634; --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            margin: 0; background-color: #f4f4f4; color: var(--dark-bg);
+            display: flex; flex-direction: column; min-height: 100vh;
+        }
+
+        .navbar { background: var(--primary); color: white; padding: 15px 30px; border-bottom: 4px solid var(--gold); display: flex; justify-content: space-between; align-items: center; }
+        .main-wrapper { display: flex; flex: 1; height: calc(100vh - 70px); }
+        
+        /* Sidebar */
+        .sidebar { width: 320px; background: var(--dark-bg); color: white; padding: 20px; border-right: 1px solid #333; overflow-y: auto; }
+        .sidebar h3 { color: var(--gold); border-bottom: 1px solid var(--light-blue); padding-bottom: 10px; margin-top: 0; }
+        .history-item { background: rgba(255,255,255,0.05); padding: 15px; margin-bottom: 15px; border-radius: 8px; font-size: 0.9rem; position: relative; border: 1px solid transparent; }
+        .history-item:hover { border-color: var(--gold); background: rgba(255,255,255,0.1); }
+        .del-btn { color: #ff6b6b; cursor: pointer; float: right; font-weight: bold; font-size: 1.2rem; }
+
+        /* Upload Styling */
+        .upload-section { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #555; font-size: 0.8rem; }
+        .file-link { color: var(--light-blue); text-decoration: none; display: block; margin-top: 5px; word-break: break-all; }
+        .file-link:hover { text-decoration: underline; }
+
+        /* Content Area */
+        .content { flex: 1; padding: 40px; display: flex; flex-direction: column; align-items: center; overflow-y: auto; }
+        .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 900px; }
+        
+        .step { display: none; width: 100%; }
+        .step.active { display: block; }
+
+        /* Form */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+        label { font-weight: bold; color: var(--primary); margin-bottom: 5px; }
+        input, select { padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-family: 'Times New Roman'; font-size: 1rem; }
+        
+        /* Editor Controls */
+        .toolbar { background: #eee; padding: 10px; border: 1px solid #ccc; display: flex; gap: 8px; width: 8.5in; box-sizing: border-box; justify-content: center; }
+        .editor-bg { background: #525659; padding: 40px; width: 100%; display: flex; justify-content: center; }
+        
+        #document-canvas { 
+            background: white; 
+            padding: 1.25in; 
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            outline: none;
+            line-height: 1.5; 
+            text-align: justify; 
+            color: black;
+            box-sizing: border-box;
+            word-wrap: break-word;
+            font-size: 12pt;
+        }
+
+        .paper-legal { width: 8.5in; min-height: 13in; }
+        .paper-a4 { width: 8.27in; min-height: 11.69in; }
+        .paper-letter { width: 8.5in; min-height: 11in; }
+
+        .btn { padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; text-transform: uppercase; font-family: 'Times New Roman'; }
+        .btn-gold { background: var(--gold); color: white; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-back { background: transparent; border: 2px solid var(--light-blue); color: var(--light-blue); }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div style="font-size: 1.5rem; font-weight: bold;">STLAF <span style="color:var(--gold)">| CORPORATE</span></div>
+</nav>
+
+<div class="main-wrapper">
+    <div class="sidebar">
+        <h3>Draft History</h3>
+        <div id="historyList"></div>
+    </div>
+
+    <div class="content">
+        <div id="step1" class="step active" style="text-align:center; padding-top:100px;">
+            <h1 style="color:var(--primary); font-size: 3rem;">STLAF | Drafting Tool</h1>
+            <p style="color:var(--light-blue);">"Excellence and Commitment"</p>
+            <button class="btn btn-gold" onclick="navTo(2)">Proceed with the Drafting</button>
+        </div>
+
+        <div id="step2" class="step card">
+            <h2 style="color:var(--primary)">Step 1: Document Configuration</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Document Type</label>
+                    <select id="docType"><option value="SPA">Special Power of Attorney (SPA)</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Paper Size</label>
+                    <select id="paperSize">
+                        <option value="paper-legal">Legal (8.5 x 13)</option>
+                        <option value="paper-a4">A4</option>
+                        <option value="paper-letter">Letter</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Name of Affiant</label><input type="text" id="affiantName" placeholder="Full Name"></div>
+                <div class="form-group"><label>Nationality</label><input type="text" id="nationality" value="Filipino"></div>
+                <div class="form-group" style="grid-column: span 2;"><label>Residential Address</label><input type="text" id="address" placeholder="Complete Address"></div>
+                <div class="form-group"><label>ID Type</label><input type="text" id="idType" placeholder="e.g. Driver's License"></div>
+                <div class="form-group"><label>ID Number</label><input type="text" id="idNumber"></div>
+            </div>
+
+            <h3 style="color:var(--primary); margin-top:20px;">Purposes</h3>
+            <div id="purposeContainer">
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <input type="text" class="purpose-input" style="flex:1" placeholder="Enter purpose">
+                    <button class="btn btn-primary" onclick="addPurpose()">+</button>
+                </div>
+            </div>
+
+            <div style="margin-top:30px; display:flex; justify-content:space-between;">
+                <button class="btn btn-back" onclick="navTo(1)">Dashboard</button>
+                <button class="btn btn-gold" onclick="generateDraft()">Generate Template</button>
+            </div>
+        </div>
+
+        <div id="step4" class="step" style="width:100%;">
+            <div style="display:flex; flex-direction:column; align-items:center;">
+                <div class="toolbar">
+                    <button onclick="edit('bold')">B</button>
+                    <button onclick="edit('italic')">I</button>
+                    <button onclick="edit('justifyFull')">Justify</button>
+                    <button onclick="edit('justifyCenter')">Center</button>
+                </div>
+                <div class="editor-bg">
+                    <div id="document-canvas" contenteditable="true"></div>
+                </div>
+                <div style="margin-top:20px; display:flex; gap:15px;">
+                    <button class="btn btn-back" onclick="navTo(2)">Go Back</button>
+                    <button class="btn btn-gold" onclick="downloadPDF()">Download PDF</button>
+                    <button class="btn btn-primary" onclick="downloadWord()">Download Word</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function navTo(step) {
+        document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+        document.getElementById('step' + step).classList.add('active');
+    }
+
+    function addPurpose() {
+        const div = document.createElement('div');
+        div.style = "display:flex; gap:10px; margin-bottom:10px;";
+        div.innerHTML = `<input type="text" class="purpose-input" style="flex:1"><button class="btn btn-primary" onclick="this.parentElement.remove()">-</button>`;
+        document.getElementById('purposeContainer').appendChild(div);
+    }
+
+    function edit(cmd) { document.execCommand(cmd, false, null); }
+
+    function generateDraft() {
+        const name = document.getElementById('affiantName').value || "[NAME]";
+        const addr = document.getElementById('address').value || "[ADDRESS]";
+        const idType = document.getElementById('idType').value || "[ID]";
+        const idNum = document.getElementById('idNumber').value || "[NUMBER]";
+        const size = document.getElementById('paperSize').value;
+        
+        let purposes = "";
+        document.querySelectorAll('.purpose-input').forEach(input => {
+            if(input.value) purposes += `<li>${input.value};</li>`;
+        });
+
+        const template = `
+            <div style="text-align: center; font-weight: bold;">SPECIAL POWER OF ATTORNEY</div><br>
+            <div>KNOW ALL MEN BY THESE PRESENTS:</div><br>
+            <div style="text-align: justify;">
+                I, <strong>${name}</strong>, of legal age, Filipino, resident of ${addr}, do hereby constitute and appoint representatives of <strong>SADSAD TAMESIS LEGAL AND ACCOUNTANCY FIRM</strong> including ATTY. CHRIS C. TAMESIS, CHESKA NICOLE SANTIAGO, SIMOUN TERRENCE ELIAS, KYZYL KATE MENDOZA, LEILA IAH CAPUA, MYRAVIE VIBAL, JOHN EMMANUEL ARELLANO, LILEAN THERESE VILLANUEVA, ALVIN PANTALEON, AMIEL JOHN BAGTAS, MICHAEL MARQUEZ, or JOHN PABLO SUDARA of legal ages, Filipino, as my true and legal representatives to act for and in my name and stead and perform the following acts and things to wit:
+            </div>
+            <ul style="text-align: justify;">${purposes}</ul>
+            <div style="text-align: justify;">
+                HEREBY GRANTING unto my representative full power and authority to execute and perform every act necessary to render effective the abovementioned power, as though I myself, has so performed it, and HEREBY APPROVING ALL that he/she may do by virtue hereof this authority. I have no objection for the said named authorized representatives, signing the documents on my behalf in my absence.
+            </div><br>
+            <div>IN WITNESS WHEREOF, I have hereunto set my hand this ____ day of _______ 2026.</div>
+            <br><br>
+            <div style="text-align: right; width: 100%;"><strong>${name}</strong><br>Affiant</div><br>
+            <div style="text-align: center; font-weight: bold;">ACKNOWLEDGMENT</div><br>
+            <div>Republic of the Philippines )</div><br>
+            <div>Quezon City ) S.S.</div><br>
+            <div style="text-align: justify;">I certify that on ____________ before me, a notary public duly authorized in the city named above to make acknowledgments personally appeared:</div><br>
+            <table style="width: 100%; border: 1px solid black; border-collapse: collapse; font-family: 'Times New Roman';">
+                <tr><th style="border: 1px solid black; padding: 8px; text-align:left;">NAME</th><th style="border: 1px solid black; padding: 8px; text-align:left;">COMPETENT EVIDENCE OF IDENTITY</th></tr>
+                <tr><td style="border: 1px solid black; padding: 8px;">${name}</td><td style="border: 1px solid black; padding: 8px;">${idType} No. ${idNum}</td></tr>
+            </table><br>
+            <div style="text-align: justify;">Who is identified by me through his aforementioned competent evidence of identity to be the same person in the foregoing Special Power of Attorney consisting of TWO (2) pages, including in which this Acknowledgment is written, and who acknowledged to me that the signature appearing above was voluntarily affixed by him for the purposes stated therein, and who declared to me that he has executed the Special Power of Attorney as his free and voluntary act and deed.</div><br>
+            <div>IN WITNESS WHEREOF, I affixed my notarial seal on the date and at the place above written.</div><br>
+            
+            <table style="width: 100%; border: none; border-collapse: collapse; font-family: 'Times New Roman'; margin-top: 20px;">
+    <tr>
+        <td style="width: 50%; vertical-align: top; border: none; padding: 0; text-align: left;">
+            Doc. No.: ________;<br>
+            Page No.: ________;<br>
+            Book No.: ________;<br>
+            Series of 2026.
+        </td>
+        <td style="width: 50%; text-align: right; vertical-align: top; border: none; padding: 0;">
+            <br>
+            <strong>NOTARY PUBLIC</strong>
+        </td>
+    </tr>
+</table>
+        `;
+
+        const canvas = document.getElementById('document-canvas');
+        canvas.innerHTML = template;
+        canvas.className = size;
+        navTo(4);
+    }
+
+    function downloadPDF() {
+        const element = document.getElementById('document-canvas');
+        const sizeClass = element.className;
+        let format = [8.5, 13]; // Default to Legal
+        
+        if(sizeClass === 'paper-a4') format = 'a4';
+        if(sizeClass === 'paper-letter') format = 'letter';
+
+        const opt = { 
+            margin: 0, 
+            filename: 'STLAF_SPA.pdf', 
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'in', format: format, orientation: 'portrait' }
+        };
+        
+        html2pdf().set(opt).from(element).save();
+        saveToHistory(element.innerHTML);
+    }
+
+    function downloadWord() {
+        const content = document.getElementById('document-canvas').innerHTML;
+        const name = document.getElementById('affiantName').value || "Draft";
+        
+        // This blob contains Word-specific XML to handle the side-by-side alignment in .doc format
+        const source = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            <head>
+                <meta charset='utf-8'>
+                <style>
+                    @page Section1 {size:8.5in 13.0in; margin:1.25in 1.25in 1.25in 1.25in;} 
+                    div.Section1 {page:Section1;} 
+                    body {font-family:'Times New Roman'; font-size:12pt;}
+                    table {width:100%; border-collapse:collapse;}
+                    .notary-table td {border:none !important;}
+                </style>
+            </head>
+            <body>
+                <div class='Section1'>${content}</div>
+            </body>
+            </html>`;
+            
+        const blob = new Blob(['\ufeff', source], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `STLAF_SPA_${name}.doc`;
+        link.click();
+        saveToHistory(content);
+    }
+
+    // --- HISTORY & UPLOAD LOGIC ---
+
+    function saveToHistory(content) {
+        let history = JSON.parse(localStorage.getItem('stlaf_final') || '[]');
+        const name = document.getElementById('affiantName').value || "Unnamed Draft";
+        history.push({ id: Date.now(), name: name, date: new Date().toLocaleDateString(), body: content, scannedFile: null });
+        localStorage.setItem('stlaf_final', JSON.stringify(history));
+        loadHistory();
+    }
+
+    function loadHistory() {
+        const history = JSON.parse(localStorage.getItem('stlaf_final') || '[]');
+        const list = document.getElementById('historyList');
+        list.innerHTML = history.map(item => `
+            <div class="history-item">
+                <span class="del-btn" onclick="deleteItem(${item.id})">×</span>
+                <strong>${item.name}</strong><br><small>${item.date}</small><br>
+                <button onclick="restore(${item.id})" style="background:var(--gold); border:none; color:white; cursor:pointer; margin-top:5px; border-radius:4px; padding:2px 8px;">Edit</button>
+                
+                <div class="upload-section">
+                    <label style="color:var(--white); font-size: 0.7rem;">Upload Notarized Scan:</label>
+                    <input type="file" onchange="handleFileUpload(event, ${item.id})" style="font-size: 0.7rem; color: #ccc;">
+                    ${item.scannedFile ? `<a href="${item.scannedFile}" class="file-link" target="_blank">View Scanned Document</a>` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function handleFileUpload(event, id) {
+        const file = event.target.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            let history = JSON.parse(localStorage.getItem('stlaf_final') || '[]');
+            const index = history.findIndex(i => i.id === id);
+            if (index !== -1) {
+                history[index].scannedFile = e.target.result; // Saves file as Base64 string
+                localStorage.setItem('stlaf_final', JSON.stringify(history));
+                loadHistory();
+            }
+        };
+        if(file) reader.readAsDataURL(file);
+    }
+
+    function deleteItem(id) {
+        let history = JSON.parse(localStorage.getItem('stlaf_final') || '[]').filter(i => i.id !== id);
+        localStorage.setItem('stlaf_final', JSON.stringify(history));
+        loadHistory();
+    }
+
+    function restore(id) {
+        const item = JSON.parse(localStorage.getItem('stlaf_final')).find(i => i.id === id);
+        document.getElementById('document-canvas').innerHTML = item.body;
+        navTo(4);
+    }
+
+    window.onload = loadHistory;
+</script>
+</body>
+</html>
